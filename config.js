@@ -3,5 +3,5 @@
 // release shows up here on its own. "fallback" is only used if GitHub can't be reached.
 window.SITE = {
   repo: "CheeseBurgerBrowser/CheeseBurgerBrowser.github.io",
-  fallback: { version: "1.2.1", date: "2026-12-21" }
+  fallback: { version: "1.3.0", date: "2026-12-21" }
 };
