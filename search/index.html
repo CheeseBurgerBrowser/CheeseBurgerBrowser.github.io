@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheeseburger Search</title>
+<meta name="description" content="Cheeseburger Search: private web search with instant answers and Burger AI. No accounts, no tracking.">
+<meta property="og:title" content="Cheeseburger Search">
+<meta property="og:description" content="Private web search with Burger AI answers. From the makers of the Cheeseburger browser.">
+<meta property="og:image" content="https://cheeseburgerbrowser.github.io/img/icon.png">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../img/icon.png">
+<link rel="search" type="application/opensearchdescription+xml" title="Cheeseburger" href="opensearch.xml">
+<style>
+  :root { --bg: #15120f; --bg2: #1f1a15; --bg3: #2b241d; --fg: #f6efe4; --muted: #b3a593; --border: #3a3128; --accent: #ffc83d; --accent2: #ff8a3d; --link: #ffd77a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; cursor: pointer; }
+  .muted { color: var(--muted); }
+  .grad { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* search box (shared by home and results) */
+  .box { position: relative; display: flex; align-items: center; background: var(--bg2); border: 1px solid var(--border); border-radius: 26px; transition: border-color .15s, box-shadow .15s; }
+  .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .box.open { border-radius: 22px 22px 0 0; }
+  .box .ico { padding: 0 6px 0 18px; color: var(--muted); font-size: 16px; }
+  .box input { flex: 1; min-width: 0; padding: 13px 8px; border: 0; background: none; color: var(--fg); font: inherit; font-size: 16px; outline: none; }
+  .box .clear { background: none; border: 0; color: var(--muted); font-size: 20px; padding: 0 10px; visibility: hidden; }
+  .box.has .clear { visibility: visible; }
+  .box .go { border: 0; margin: 4px; padding: 9px 18px; border-radius: 22px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #1b1408; font-weight: 700; }
+  .sugg { position: absolute; left: -1px; right: -1px; top: 100%; z-index: 30; background: var(--bg2); border: 1px solid var(--accent); border-top: 1px solid var(--border); border-radius: 0 0 22px 22px; padding: 6px 0 10px; display: none; box-shadow: 0 18px 40px -12px #000; }
+  .box.open .sugg { display: block; }
+  .sugg div { padding: 7px 20px 7px 46px; cursor: pointer; position: relative; }
+  .sugg div::before { content: "🔍"; position: absolute; left: 18px; font-size: 12px; top: 10px; opacity: .55; }
+  .sugg div.on, .sugg div:hover { background: var(--bg3); }
+  .sugg b { font-weight: 600; }
+
+  /* home */
+  #home { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 0 20px 12vh; }
+  body.home #home { display: flex; }
+  .mark { display: flex; align-items: center; gap: 16px; margin-bottom: 30px; }
+  .mark img { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 18px 40px -12px #000; }
+  .mark h1 { margin: 0; font-size: clamp(34px, 6vw, 54px); line-height: 1; letter-spacing: -.02em; }
+  .mark h1 small { display: block; font-size: .34em; letter-spacing: .32em; text-transform: uppercase; color: var(--muted); margin-top: 8px; font-weight: 600; }
+  #home .box { width: min(640px, 100%); }
+  .home-btns { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; justify-content: center; }
+  .home-btns button, .home-btns a { padding: 9px 18px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--border); color: var(--fg); font-size: 14px; }
+  .home-btns button:hover, .home-btns a:hover { border-color: var(--accent); text-decoration: none; }
+  .tips { margin-top: 26px; color: var(--muted); font-size: 13px; text-align: center; max-width: 560px; }
+  .tips code { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 0 5px; color: var(--fg); }
+
+  /* results */
+  #serp { display: none; flex: 1; }
+  body.serp #serp { display: block; }
+  header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .top { display: flex; align-items: center; gap: 22px; padding: 14px 28px 6px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 19px; color: var(--fg); white-space: nowrap; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .top .box { flex: 1; max-width: 680px; }
+  .top .box input { padding: 10px 8px; font-size: 15px; }
+  nav.verts { display: flex; gap: 2px; padding: 0 28px 0 214px; overflow-x: auto; scrollbar-width: none; }
+  nav.verts a { padding: 8px 12px 10px; color: var(--muted); border-bottom: 2px solid transparent; font-size: 13.5px; white-space: nowrap; }
+  nav.verts a:hover { color: var(--fg); text-decoration: none; }
+  nav.verts a.on { color: var(--fg); border-color: var(--accent); }
+  main { display: grid; grid-template-columns: minmax(0, 660px) 340px; gap: 48px; padding: 16px 28px 70px 214px; }
+  @media (max-width: 1150px) { main { grid-template-columns: minmax(0, 1fr); padding-left: 28px; max-width: 760px; } nav.verts { padding-left: 28px; } }
+  @media (max-width: 640px) { .top { flex-wrap: wrap; gap: 10px; padding: 12px 14px 6px; } .top .box { flex-basis: 100%; } main { padding: 12px 14px 60px; } nav.verts { padding-left: 14px; } .box .go { display: none; } }
+  .meta { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; min-height: 19px; }
+  .result { margin-bottom: 26px; animation: in .25s ease both; }
+  @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+  .result .src { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-bottom: 2px; min-width: 0; }
+  .result .src img { width: 18px; height: 18px; border-radius: 50%; background: var(--bg3); flex-shrink: 0; }
+  .result .src span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .result a.title { font-size: 19px; line-height: 1.3; display: inline-block; }
+  .result p { margin: 4px 0 0; color: color-mix(in srgb, var(--fg) 82%, var(--muted)); overflow-wrap: anywhere; }
+  .answer { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 18px 22px; margin-bottom: 26px; }
+  .answer .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .answer .v { font-size: clamp(22px, 6vw, 32px); font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+  .wiki { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 18px; }
+  .wiki img { width: 100%; max-height: 240px; object-fit: cover; display: block; background: var(--bg3); }
+  .wiki .b { padding: 16px 20px; }
+  .wiki h2 { margin: 0; font-size: 22px; }
+  .wiki .d { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; margin-bottom: 18px; }
+  .card h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips a { padding: 6px 12px; border-radius: 16px; background: var(--bg3); border: 1px solid var(--border); font-size: 12.5px; color: var(--fg); }
+  .chips a:hover { border-color: var(--accent); text-decoration: none; }
+  .promo { display: flex; gap: 14px; align-items: center; }
+  .promo img { width: 46px; height: 46px; border-radius: 12px; }
+  .promo b { display: block; }
+  .promo a.dl { display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #1b1408; font-weight: 700; font-size: 13px; }
+  .promo a.dl:hover { text-decoration: none; filter: brightness(1.05); }
+  .skeleton { height: 78px; border-radius: 12px; margin-bottom: 22px; background: linear-gradient(90deg, var(--bg2), var(--bg3), var(--bg2)); background-size: 200% 100%; animation: sh 1.2s infinite; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  .morebtn { padding: 10px 22px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--border); color: var(--fg); }
+  .morebtn:hover { border-color: var(--accent); }
+  .err { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .err p { margin: 6px 0 12px; }
+
+  /* Burger AI */
+  .burger { border-radius: 18px; padding: 18px 22px 16px; margin-bottom: 28px; animation: in .3s ease both;
+    background: linear-gradient(var(--bg2), var(--bg2)) padding-box, linear-gradient(120deg, #f5a623, #e2552d 45%, #7cb342) border-box; border: 1.5px solid transparent;
+    box-shadow: 0 6px 28px color-mix(in srgb, #f5a623 14%, transparent); }
+  .burger .hd { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+  .burger .logo { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; background: linear-gradient(135deg, #ffcf6e, #f08a3c); }
+  .burger .name { font-weight: 700; font-size: 15px; }
+  .burger .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 1px 7px; }
+  .burger .txt { font-size: 15.5px; line-height: 1.6; white-space: pre-wrap; }
+  .burger .txt a.cite { display: inline-block; font-size: 11px; font-weight: 700; min-width: 18px; text-align: center; padding: 0 5px; margin: 0 1px; border-radius: 8px; background: var(--bg3); color: var(--accent); vertical-align: 2px; line-height: 17px; }
+  .burger .txt a.cite:hover { text-decoration: none; background: var(--accent); color: #1b1408; }
+  .burger .srcs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .burger .srcs a { display: flex; align-items: center; gap: 6px; max-width: 210px; padding: 4px 10px 4px 6px; border-radius: 14px; background: var(--bg3); font-size: 12px; color: var(--fg); }
+  .burger .srcs a:hover { text-decoration: none; outline: 1px solid var(--accent); }
+  .burger .srcs img { width: 14px; height: 14px; border-radius: 50%; }
+  .burger .srcs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .burger .ft { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+  .burger .ft button { background: none; border: 0; color: var(--muted); padding: 2px 6px; border-radius: 6px; }
+  .burger .ft button:hover { background: var(--bg3); color: var(--fg); }
+  .burger .line { height: 13px; border-radius: 7px; margin: 9px 0; background: linear-gradient(90deg, var(--bg3), color-mix(in srgb, #f5a623 25%, var(--bg3)), var(--bg3)); background-size: 200% 100%; animation: sh 1.2s infinite; }
+  .burger .thinking { font-size: 12.5px; color: var(--muted); }
+  .burger .thinking i { display: inline-block; animation: bob 1s ease-in-out infinite; font-style: normal; }
+  @keyframes bob { 50% { transform: translateY(-3px) rotate(-8deg); } }
+
+  footer { padding: 18px 28px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; display: flex; gap: 18px; flex-wrap: wrap; }
+  footer a { color: var(--muted); }
+  footer .sp { margin-left: auto; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<section id="home">
+  <div class="mark"><img src="../img/icon.png" alt=""><h1><span class="grad">Cheeseburger</span><small>Search</small></h1></div>
+  <form class="box" id="home-form" role="search" autocomplete="off">
+    <span class="ico">🔍</span><input id="home-q" name="q" placeholder="Search the web with extra cheese" aria-label="Search" spellcheck="false" autofocus>
+    <button type="button" class="clear" aria-label="Clear">×</button><button class="go">Search</button>
+    <div class="sugg" role="listbox"></div>
+  </form>
+  <div class="home-btns">
+    <button type="button" id="ask-btn">🍔 Ask Burger AI</button>
+    <button type="button" id="lucky-btn">🎲 Feeling hungry</button>
+    <a href="../#download">⬇ Get the Cheeseburger browser</a>
+  </div>
+  <div class="tips">Try <code>12*7+3</code>, <code>5 miles to km</code>, <code>flip a coin</code> or add <code>!yt</code>, <code>!w</code>, <code>!gh</code> to jump straight to YouTube, Wikipedia or GitHub.</div>
+</section>
+
+<section id="serp">
+  <header>
+    <div class="top">
+      <a class="brand" href="./"><img src="../img/icon.png" alt="">Cheeseburger</a>
+      <form class="box" id="top-form" role="search" autocomplete="off">
+        <span class="ico">🔍</span><input id="top-q" name="q" aria-label="Search" spellcheck="false">
+        <button type="button" class="clear" aria-label="Clear">×</button><button class="go">Search</button>
+        <div class="sugg" role="listbox"></div>
+      </form>
+    </div>
+    <nav class="verts" id="verts"></nav>
+  </header>
+  <main>
+    <section>
+      <div class="meta" id="meta"></div>
+      <div id="ai"></div>
+      <div id="instant"></div>
+      <div id="results"></div>
+      <div id="more"></div>
+    </section>
+    <aside id="aside"></aside>
+  </main>
+</section>
+
+<footer>
+  <span>🍔 Cheeseburger Search</span>
+  <a href="../">The Cheeseburger browser</a>
+  <a href="https://discord.gg/XPzSM9BGwS" target="_blank" rel="noopener">Discord</a>
+  <span class="sp">No accounts, no tracking. Results from DuckDuckGo, Bing and Wikipedia.</span>
+</footer>
+
+<script>
+'use strict';
+const API = 'https://burger-ai.burger-ai-worker.workers.dev';
+const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : '#'; } catch { return '#'; } };
+const params = new URLSearchParams(location.search);
+const q = (params.get('q') || '').trim();
+const $ = (id) => document.getElementById(id);
+
+const BANGS = {
+  g: 'https://www.google.com/search?q=%s', b: 'https://www.bing.com/search?q=%s', ddg: 'https://duckduckgo.com/?q=%s',
+  yt: 'https://www.youtube.com/results?search_query=%s', w: 'https://en.wikipedia.org/w/index.php?search=%s',
+  gh: 'https://github.com/search?q=%s', r: 'https://www.reddit.com/search/?q=%s', a: 'https://www.amazon.com/s?k=%s',
+  maps: 'https://www.google.com/maps/search/%s', img: 'https://www.bing.com/images/search?q=%s', so: 'https://stackoverflow.com/search?q=%s',
+  npm: 'https://www.npmjs.com/search?q=%s', mdn: 'https://developer.mozilla.org/en-US/search?q=%s', news: 'https://www.bing.com/news/search?q=%s'
+};
+function bangUrl(s) {
+  const m = s.match(/^!(\w+)\s+(.+)$/) || s.match(/^(.+?)\s+!(\w+)$/);
+  if (!m) return null;
+  const [k, term] = s.startsWith('!') ? [m[1], m[2]] : [m[2], m[1]];
+  const t = BANGS[k.toLowerCase()];
+  return t ? t.replace('%s', encodeURIComponent(term)) : null;
+}
+const go = (text, extra = '') => { text = text.trim(); if (text) location.href = bangUrl(text) || `./?q=${encodeURIComponent(text)}${extra}`; };
+
+// ---------------------------------------------------------------- search box + suggestions
+function wireBox(form) {
+  const input = form.querySelector('input'), list = form.querySelector('.sugg');
+  let items = [], sel = -1, timer, last = '', typed = '';
+  const close = () => { form.classList.remove('open'); sel = -1; };
+  const paint = () => {
+    list.innerHTML = items.map((s, i) => {
+      const t = (sel >= 0 ? typed : input.value).toLowerCase();
+      const body = s.toLowerCase().startsWith(t) ? E(s.slice(0, t.length)) + '<b>' + E(s.slice(t.length)) + '</b>' : E(s);
+      return `<div role="option" data-i="${i}" class="${i === sel ? 'on' : ''}">${body}</div>`;
+    }).join('');
+    form.classList.toggle('open', items.length > 0 && document.activeElement === input);
+  };
+  input.addEventListener('input', () => {
+    form.classList.toggle('has', !!input.value);
+    clearTimeout(timer);
+    const v = input.value;
+    if (!v.trim()) { items = []; paint(); return; }
+    timer = setTimeout(async () => {
+      last = v;
+      try { const r = await fetch(`${API}/suggest?q=${encodeURIComponent(v)}`); const s = await r.json(); if (last === v && Array.isArray(s)) { items = s; sel = -1; paint(); } } catch {}
+    }, 120);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (!form.classList.contains('open')) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (sel === -1) typed = input.value;
+      sel = e.key === 'ArrowDown' ? (sel + 1 >= items.length ? -1 : sel + 1) : (sel - 1 < -1 ? items.length - 1 : sel - 1);
+      input.value = sel >= 0 ? items[sel] : typed;
+      paint();
+    } else if (e.key === 'Escape') close();
+  });
+  input.addEventListener('blur', () => setTimeout(close, 150));
+  input.addEventListener('focus', () => { if (items.length) paint(); });
+  list.addEventListener('mousedown', (e) => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); go(items[+d.dataset.i]); } });
+  form.querySelector('.clear').addEventListener('click', () => { input.value = ''; form.classList.remove('has'); items = []; paint(); input.focus(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); go(input.value); });
+  if (input.value) form.classList.add('has');
+}
+
+// ---------------------------------------------------------------- instant answers (run in the page)
+function calc(expr) {
+  const src = expr.replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/\*\*/g, '^');
+  if (!/^[\d.+\-*/^%()]+$/.test(src) || !/\d/.test(src) || !/[+\-*/^%]/.test(src)) return null;
+  let i = 0;
+  const peek = () => src[i];
+  function num() {
+    if (peek() === '(') { i++; const v = add(); if (src[i++] !== ')') throw 0; return v; }
+    if (peek() === '-') { i++; return -num(); }
+    if (peek() === '+') { i++; return num(); }
+    const m = src.slice(i).match(/^\d*\.?\d+/);
+    if (!m) throw 0;
+    i += m[0].length;
+    let v = parseFloat(m[0]);
+    if (peek() === '%' && !/[\d(]/.test(src[i + 1] || '')) { i++; v /= 100; }
+    return v;
+  }
+  function pow() { const b = num(); if (peek() === '^') { i++; return Math.pow(b, pow()); } return b; }
+  function mul() { let v = pow(); while (peek() && '*/%'.includes(peek())) { const op = src[i++]; const r = pow(); v = op === '*' ? v * r : op === '/' ? v / r : v % r; } return v; }
+  function add() { let v = mul(); while (peek() && '+-'.includes(peek())) { const op = src[i++]; const r = mul(); v = op === '+' ? v + r : v - r; } return v; }
+  try { const v = add(); if (i !== src.length || !isFinite(v)) return null; return +v.toPrecision(12); } catch { return null; }
+}
+const UNITS = {
+  length: { m: 1, meter: 1, meters: 1, km: 1000, kilometer: 1000, kilometers: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, mile: 1609.344, miles: 1609.344, ft: 0.3048, foot: 0.3048, feet: 0.3048, in: 0.0254, inch: 0.0254, inches: 0.0254, yd: 0.9144, yard: 0.9144, yards: 0.9144 },
+  mass: { kg: 1, kilogram: 1, kilograms: 1, g: 0.001, gram: 0.001, grams: 0.001, lb: 0.45359237, lbs: 0.45359237, pound: 0.45359237, pounds: 0.45359237, oz: 0.028349523, ounce: 0.028349523, ounces: 0.028349523, st: 6.35029318, stone: 6.35029318 },
+  volume: { l: 1, liter: 1, liters: 1, litre: 1, litres: 1, ml: 0.001, gal: 3.785411784, gallon: 3.785411784, gallons: 3.785411784, cup: 0.2365882365, cups: 0.2365882365, floz: 0.0295735296 },
+  data: { b: 1, byte: 1, bytes: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1048576, gib: 1073741824 }
+};
+function convert(s) {
+  const m = s.toLowerCase().match(/^\s*(-?[\d.]+)\s*([a-z°]+)\s+(?:to|in|as)\s+([a-z°]+)\s*$/);
+  if (!m) return null;
+  const v = parseFloat(m[1]); const from = m[2].replace('°', ''); const to = m[3].replace('°', '');
+  const temps = { c: 'c', celsius: 'c', f: 'f', fahrenheit: 'f', k: 'k', kelvin: 'k' };
+  if (temps[from] && temps[to]) {
+    const c = temps[from] === 'c' ? v : temps[from] === 'f' ? (v - 32) * 5 / 9 : v - 273.15;
+    const r = temps[to] === 'c' ? c : temps[to] === 'f' ? c * 9 / 5 + 32 : c + 273.15;
+    return `${v} ${m[2]} = ${+r.toFixed(4)} ${m[3]}`;
+  }
+  for (const t of Object.values(UNITS)) if (t[from] && t[to]) return `${v} ${m[2]} = ${+(v * t[from] / t[to]).toPrecision(8)} ${m[3]}`;
+  return null;
+}
+const rand = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+function instant(t) {
+  const c = calc(t.replace(/^=/, ''));
+  if (c !== null) return { kind: 'Calculator', title: `${t} =`, answer: String(c) };
+  const u = convert(t);
+  if (u) return { kind: 'Unit converter', answer: u };
+  if (/^(what('?s| is) the )?time( now)?\??$/i.test(t)) return { kind: 'Clock', title: new Date().toDateString(), answer: new Date().toLocaleTimeString() };
+  if (/^(what('?s| is) )?(today'?s )?date( today)?\??$/i.test(t)) return { kind: 'Date', answer: new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) };
+  if (/^(flip a )?coin( ?flip)?$/i.test(t)) return { kind: 'Coin flip', answer: rand(2) ? 'Heads' : 'Tails' };
+  const dice = t.match(/^roll (?:a )?(?:d(\d+)|dice|die)$/i);
+  if (dice) { const n = Math.max(2, Math.min(1e6, +(dice[1] || 6))); return { kind: `Dice (d${n})`, answer: String(1 + rand(n)) }; }
+  if (/^(generate )?(a )?(random )?password$/i.test(t)) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*';
+    return { kind: 'Password generator', answer: Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => chars[b % chars.length]).join('') };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- results page
+const enc = encodeURIComponent(q);
+const ELSEWHERE = [['Google', `https://www.google.com/search?q=${enc}`], ['Bing', `https://www.bing.com/search?q=${enc}`], ['DuckDuckGo', `https://duckduckgo.com/?q=${enc}`],
+  ['YouTube', `https://www.youtube.com/results?search_query=${enc}`], ['Wikipedia', `https://en.wikipedia.org/w/index.php?search=${enc}`], ['Reddit', `https://www.reddit.com/search/?q=${enc}`], ['GitHub', `https://github.com/search?q=${enc}`]];
+const chips = (list) => `<div class="chips">${list.map(([n, u]) => `<a href="${E(u)}" rel="noopener">${n}</a>`).join('')}</div>`;
+function crumb(url) {
+  try { const u = new URL(url); return u.hostname.replace(/^www\./, '') + (u.pathname !== '/' ? ' › ' + decodeURIComponent(u.pathname).split('/').filter(Boolean).join(' › ') : ''); }
+  catch { return url; }
+}
+const seen = new Set();
+let page = 0, next = null, firstResults = [];
+
+function renderResults(list) {
+  const box = $('results');
+  let added = 0;
+  for (const r of list) {
+    const url = safeUrl(r.url);
+    if (url === '#' || seen.has(url)) continue;
+    seen.add(url); added++;
+    let origin = ''; try { origin = new URL(url).origin; } catch {}
+    const el = document.createElement('div');
+    el.className = 'result';
+    el.innerHTML = `<div class="src"><img src="${E(origin)}/favicon.ico" onerror="this.style.visibility='hidden'" alt="" loading="lazy"><span>${E(crumb(url))}</span></div>
+      <a class="title" href="${E(url)}" rel="noopener">${E(r.title || url)}</a>${r.snippet ? `<p>${E(r.snippet)}</p>` : ''}`;
+    box.appendChild(el);
+  }
+  return added;
+}
+
+function showMore(state) {
+  const m = $('more');
+  if (state === 'button') { m.innerHTML = '<button class="morebtn" id="more-btn">More results</button>'; $('more-btn').onclick = loadMore; }
+  else if (state === 'loading') m.innerHTML = '<button class="morebtn" disabled>Loading…</button>';
+  else m.innerHTML = `<div class="card"><h4>More results for this search</h4>${chips(ELSEWHERE.slice(0, 3))}</div>`;
+}
+
+async function fetchPage(p) {
+  const u = `${API}/search?q=${enc}&page=${p}${p && next ? '&next=' + encodeURIComponent(next) : ''}`;
+  const r = await fetch(u);
+  return r.json();
+}
+
+async function loadMore() {
+  showMore('loading');
+  page++;
+  let d;
+  try { d = await fetchPage(page); } catch { d = { results: [] }; }
+  next = d.next || null;
+  const added = renderResults(d.results || []);
+  // Bing can't page for us, so if nothing new came back, point to other engines instead.
+  showMore(added >= 3 && page < 9 ? 'button' : 'links');
+}
+
+function renderAside(d) {
+  let html = '';
+  if (d.wiki) {
+    const w = d.wiki;
+    html += `<div class="wiki">${w.image ? `<img src="${E(safeUrl(w.image))}" alt="">` : ''}<div class="b"><h2>${E(w.title)}</h2><div class="d">${E(w.description)}</div>
+      <div>${E(w.extract.length > 600 ? w.extract.slice(0, 600) + '…' : w.extract)}</div><p><a href="${E(safeUrl(w.url))}" rel="noopener">Read more on Wikipedia →</a></p></div></div>`;
+  }
+  html += `<div class="card"><h4>Search “${E(q.length > 30 ? q.slice(0, 30) + '…' : q)}” on</h4>${chips(ELSEWHERE)}</div>`;
+  html += `<div class="card promo"><img src="../img/icon.png" alt=""><div><b>Get the Cheeseburger browser</b><span class="muted" style="font-size:13px">This search, built in, plus an ad blocker and sleeping tabs. Free for Windows.</span><br><a class="dl" href="../#download">Download free</a></div></div>`;
+  $('aside').innerHTML = html;
+}
+
+async function loadSerp() {
+  document.body.className = 'serp';
+  document.title = `${q} – Cheeseburger Search`;
+  $('top-q').value = q;
+  wireBox($('top-form'));
+  const V = [['All', null], ['Images', `https://www.bing.com/images/search?q=${enc}`], ['Videos', `https://www.youtube.com/results?search_query=${enc}`],
+    ['News', `https://www.bing.com/news/search?q=${enc}`], ['Maps', `https://www.google.com/maps/search/${enc}`], ['Shopping', `https://www.bing.com/shop?q=${enc}`]];
+  $('verts').innerHTML = V.map(([n, u]) => `<a href="${u ? E(u) : '#'}" class="${u ? '' : 'on'}" rel="noopener">${n}</a>`).join('');
+  const ia = instant(q);
+  if (ia) $('instant').innerHTML = `<div class="answer"><div class="k">${E(ia.kind)}</div>${ia.title ? `<div class="muted">${E(ia.title)}</div>` : ''}<div class="v">${E(ia.answer)}</div></div>`;
+  $('results').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+  if (!ia || params.get('ask') === '1') aiLoading();
+
+  const t0 = performance.now();
+  let d;
+  try { d = await fetchPage(0); } catch { d = { results: [], errors: ['offline'] }; }
+  const secs = ((performance.now() - t0) / 1000).toFixed(2);
+  $('results').innerHTML = '';
+  renderAside(d);
+  if (d.error === 'limit') {
+    $('results').innerHTML = `<div class="err"><b>Slow down a little 🍔</b><p class="muted">You've searched a lot in the last hour. Try again soon, or search elsewhere:</p>${chips(ELSEWHERE)}</div>`;
+    $('ai').innerHTML = ''; return;
+  }
+  if (!d.results || !d.results.length) {
+    $('results').innerHTML = `<div class="err"><b>No web results right now.</b><p class="muted">The search providers didn't answer. Try again in a moment, or try this search elsewhere:</p>${chips(ELSEWHERE)}</div>`;
+    if (!ia) $('ai').innerHTML = '';
+    return;
+  }
+  $('meta').textContent = `${d.results.length} results in ${secs}s${d.cached ? ' (cached)' : ''} · from ${d.source}${d.wiki ? ' + Wikipedia' : ''}`;
+  next = d.next || null;
+  firstResults = d.results;
+  if (d.offTopic) $('results').insertAdjacentHTML('beforebegin', `<div class="card" id="offtopic"><h4>These results might be off</h4><p class="muted" style="margin:0 0 10px;font-size:13.5px">Our search providers didn't fully understand this one. Try it on:</p>${chips(ELSEWHERE.slice(0, 3))}</div>`);
+  renderResults(d.results);
+  showMore(d.results.length >= 8 && (d.next || d.source !== 'Bing') ? 'button' : 'links');
+  if (!ia || params.get('ask') === '1') loadAI();
+}
+
+// ---------------------------------------------------------------- Burger AI
+const AI_ERR = {
+  limit: 'Burger AI is extra busy today. Try again in a little while.',
+  offline: "Burger AI couldn't be reached. Check your connection.",
+  failed: "Burger AI couldn't answer this one. The results below should help."
+};
+const aiShell = (inner, foot = '') => `<div class="burger"><div class="hd"><div class="logo">🍔</div><div class="name">Burger AI</div><div class="tag">Beta</div></div>${inner}${foot}</div>`;
+function aiLoading() {
+  $('ai').innerHTML = aiShell(`<div class="thinking"><i>🍔</i> Cooking up an answer…</div><div class="line" style="width:96%"></div><div class="line" style="width:88%"></div><div class="line" style="width:62%"></div>`);
+}
+async function loadAI() {
+  aiLoading();
+  const sources = firstResults.slice(0, 5).map((r) => ({ title: r.title, url: safeUrl(r.url), snippet: r.snippet }));
+  let d;
+  try {
+    const r = await fetch(`${API}/answer`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, results: sources }) });
+    d = await r.json();
+  } catch { d = { error: 'offline' }; }
+  if (!d.answer) {
+    $('ai').innerHTML = aiShell(`<div class="muted">${E(AI_ERR[d.error] || AI_ERR.failed)}</div>`, `<div class="ft"><span></span><button id="ai-retry">Try again</button></div>`);
+    $('ai-retry').onclick = loadAI;
+    return;
+  }
+  const text = E(d.answer).replace(/\[(\d{1,2})\]/g, (m, n) => { const s = sources[+n - 1]; return s ? `<a class="cite" href="${E(s.url)}" title="${E(s.title)}" rel="noopener">${n}</a>` : m; });
+  let used = [...new Set([...d.answer.matchAll(/\[(\d{1,2})\]/g)].map((m) => +m[1]))].filter((n) => sources[n - 1]);
+  if (!used.length) used = sources.slice(0, 3).map((s, i) => i + 1);
+  const srcChips = used.map((n) => { const s = sources[n - 1]; let host = ''; try { host = new URL(s.url).hostname.replace(/^www\./, ''); } catch {}
+    return `<a href="${E(s.url)}" title="${E(s.title)}" rel="noopener"><img src="https://${E(host)}/favicon.ico" onerror="this.style.visibility='hidden'" alt=""><span>${n}. ${E(host)}</span></a>`; }).join('');
+  $('ai').innerHTML = aiShell(`<div class="txt">${text}</div>${srcChips ? `<div class="srcs">${srcChips}</div>` : ''}`,
+    `<div class="ft"><span>AI answers can be wrong. Check important facts in the sources.</span><span><button id="ai-copy">Copy</button></span></div>`);
+  $('ai-copy').onclick = (e) => { navigator.clipboard.writeText(d.answer.replace(/\s*\[\d{1,2}\]/g, '')); e.target.textContent = 'Copied'; };
+}
+
+// ---------------------------------------------------------------- start
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); const i = $(q ? 'top-q' : 'home-q'); i.focus(); i.select(); }
+});
+const bang = q && bangUrl(q);
+if (bang) location.replace(bang);
+else if (q) loadSerp();
+else {
+  document.body.className = 'home';
+  wireBox($('home-form'));
+  $('ask-btn').onclick = () => go($('home-q').value || 'what is a cheeseburger', '&ask=1');
+  const HUNGRY = ['best burger near me', 'how to make the perfect cheeseburger', 'history of the hamburger', 'smash burger recipe', 'national cheeseburger day', 'cheese types for burgers'];
+  $('lucky-btn').onclick = () => go(HUNGRY[rand(HUNGRY.length)]);
+}
+</script>
+</body>
+</html>
