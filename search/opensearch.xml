@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/" xmlns:moz="http://www.mozilla.org/2006/browser/search/">
+  <ShortName>Cheeseburger</ShortName>
+  <Description>Cheeseburger Search: private web search with Burger AI</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image width="64" height="64" type="image/png">https://cheeseburgerbrowser.github.io/img/icon.png</Image>
+  <Url type="text/html" method="get" template="https://cheeseburgerbrowser.github.io/search/?q={searchTerms}"/>
+  <Url type="application/x-suggestions+json" method="get" template="https://burger-ai.burger-ai-worker.workers.dev/suggest/opensearch?q={searchTerms}"/>
+  <moz:SearchForm>https://cheeseburgerbrowser.github.io/search/</moz:SearchForm>
+</OpenSearchDescription>
