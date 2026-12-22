@@ -397,12 +397,21 @@ async function loadSerp() {
     if (!ia) $('ai').innerHTML = '';
     return;
   }
-  $('meta').textContent = `${d.results.length} results in ${secs}s${d.cached ? ' (cached)' : ''} · from ${d.source}${d.wiki ? ' + Wikipedia' : ''}`;
   next = d.next || null;
-  firstResults = d.results;
-  if (d.offTopic) $('results').insertAdjacentHTML('beforebegin', `<div class="card" id="offtopic"><h4>These results might be off</h4><p class="muted" style="margin:0 0 10px;font-size:13.5px">Our search providers didn't fully understand this one. Try it on:</p>${chips(ELSEWHERE.slice(0, 3))}</div>`);
-  renderResults(d.results);
-  showMore(d.results.length >= 8 && (d.next || d.source !== 'Bing') ? 'button' : 'links');
+  if (d.offTopic) {
+    // The provider ignored the search and sent something unrelated: say so instead of showing junk.
+    firstResults = d.alt || [];
+    $('meta').textContent = `Searched in ${secs}s`;
+    $('results').innerHTML = `<div class="card"><h4>No good web results for “${E(q.length > 40 ? q.slice(0, 40) + '…' : q)}”</h4><p class="muted" style="margin:0 0 10px;font-size:13.5px">Our search providers came back with results that don't match. Try it on:</p>${chips(ELSEWHERE.slice(0, 3))}</div>`;
+    if (firstResults.length) { $('results').insertAdjacentHTML('beforeend', '<div class="meta" style="margin-top:6px">From Wikipedia</div>'); renderResults(firstResults); }
+    $('more').innerHTML = '<button class="morebtn" id="junk-btn">Show the unrelated results anyway</button>';
+    $('junk-btn').onclick = () => { $('more').innerHTML = ''; $('results').insertAdjacentHTML('beforeend', `<div class="meta" style="margin-top:6px">Unrelated results from ${E(d.source)}</div>`); renderResults(d.results); };
+  } else {
+    $('meta').textContent = `${d.results.length} results in ${secs}s${d.cached ? ' (cached)' : ''} · from ${d.source}${d.wiki ? ' + Wikipedia' : ''}`;
+    firstResults = d.results;
+    renderResults(d.results);
+    showMore(d.results.length >= 8 && (d.next || d.source !== 'Bing') ? 'button' : 'links');
+  }
   if (!ia || params.get('ask') === '1') loadAI();
 }
 
