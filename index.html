@@ -102,6 +102,16 @@
   .older .rel header { margin-bottom: 8px; }
   .older .rel header b { font-size: 17px; }
 
+  /* virus scan */
+  .scan { display: flex; gap: 22px; align-items: center; max-width: 720px; margin: 26px auto 0; padding: 18px 20px; border-radius: 16px; background: var(--bg); border: 1px solid var(--border); text-align: left; text-decoration: none; transition: border-color .15s; }
+  .scan:hover { border-color: #4fb38a; }
+  .scan .ring { width: 64px; height: 64px; border-radius: 50%; border: 5px solid #4fb38a; display: grid; place-items: center; flex-shrink: 0; line-height: 1.05; text-align: center; }
+  .scan .ring b { font-size: 22px; color: #4fb38a; display: block; }
+  .scan .ring small { font-size: 11px; color: var(--muted); }
+  .scan .txt b { display: block; color: #6fd3a8; }
+  .scan .txt span { color: var(--muted); font-size: 13px; }
+  .scan .txt code { font-size: 11.5px; color: var(--muted); word-break: break-all; }
+  .scan img { display: block; width: 100%; border-radius: 10px; margin-top: 10px; border: 1px solid var(--border); }
   /* download band */
   .band { text-align: center; padding: 70px 30px; border-radius: 28px; position: relative; overflow: hidden;
     background: radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 55%), radial-gradient(circle at 90% 100%, color-mix(in srgb, var(--accent2) 30%, transparent), transparent 55%), var(--bg2);
@@ -162,6 +172,7 @@
   @media (max-width: 860px) {
     nav .links { display: none; }
     .features, .news, .dl-cards { grid-template-columns: 1fr; }
+    .scan { flex-direction: column; text-align: center; }
     .gallery { grid-template-columns: 1fr; }
     .gallery figure:first-child { grid-row: auto; }
     nav .btn { margin-left: auto; }
@@ -244,6 +255,10 @@
         <a class="dl rec" href="#" data-dl="setup"><span class="ic">⬇</span><span><b>Installer</b><span id="setup-meta">Recommended · adds Start menu and desktop shortcuts</span></span><span class="arrow">→</span></a>
         <a class="dl" href="#" data-dl="portable"><span class="ic">🎒</span><span><b>Portable</b><span id="portable-meta">One file, no install, runs from anywhere</span></span><span class="arrow">→</span></a>
       </div>
+      <a class="scan" href="https://www.virustotal.com/gui/file/332cfc640728968c1698fa688796e915e947ce6d1e08ec4e9946b4a795f4e502" target="_blank" rel="noopener">
+        <span class="ring"><b>0</b><small>/ 47</small></span>
+        <span class="txt"><b>✓ Scanned clean on VirusTotal</b><span>No security vendors flagged the 1.6.0 installer as malicious. Click to see the full report.</span><br><code>SHA-256 332cfc640728968c1698fa688796e915e947ce6d1e08ec4e9946b4a795f4e502</code></span>
+      </a>
       <p style="color:var(--muted);font-size:13px;margin-top:22px" id="all-link"></p>
     </div>
   </div>
@@ -275,6 +290,7 @@
     <div class="kicker reveal">FAQ</div>
     <h2 class="reveal">Good questions.</h2>
     <div class="faq">
+      <details class="reveal"><summary>Is Cheeseburger a virus?</summary><p>No. The 1.6.0 installer was scanned by 47 antivirus engines on <a href="https://www.virustotal.com/gui/file/332cfc640728968c1698fa688796e915e947ce6d1e08ec4e9946b4a795f4e502" target="_blank" rel="noopener">VirusTotal</a> and none of them flagged it. To check that your download is the real one, compare its SHA-256 (run <code>Get-FileHash</code> on it in PowerShell) with <code style="word-break:break-all">332cfc640728968c1698fa688796e915e947ce6d1e08ec4e9946b4a795f4e502</code>.</p><img src="img/virustotal-1.6.0.png" alt="VirusTotal result: 0 of 47 vendors flagged Cheeseburger-Setup-1.6.0.exe" style="width:100%;border-radius:12px;border:1px solid var(--border);margin:0 0 16px"></details>
       <details class="reveal"><summary>Windows says "Windows protected your PC". Is it safe?</summary><p>That warning appears for apps that aren't code-signed with a paid certificate. Click <b>More info</b>, then <b>Run anyway</b>. You only need to do this once per version.</p></details>
       <details class="reveal"><summary>How do I update?</summary><p>Download the newest installer from this page and run it. Your tabs, bookmarks and settings are kept, and the next time you open Cheeseburger it shows a short update screen with what's new.</p></details>
       <details class="reveal"><summary>Installer or portable?</summary><p>The installer is best for most people: it adds shortcuts and shows up in Windows "Installed apps" so it's easy to remove. The portable version is a single file you can run from anywhere, even a USB stick.</p></details>
